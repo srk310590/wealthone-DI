@@ -1,0 +1,5 @@
+flask>=2.3.0
+azure-ai-documentintelligence>=1.0.0
+azure-core>=1.29.0
+werkzeug>=2.3.0
+

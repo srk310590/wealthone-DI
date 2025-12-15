@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document Intelligence - PDF Processing</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            padding: 40px;
+        }
+        
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+        
+        .upload-section {
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            background: #f8f9ff;
+            transition: all 0.3s ease;
+        }
+        
+        .upload-section:hover {
+            border-color: #764ba2;
+            background: #f0f2ff;
+        }
+        
+        .upload-section.dragover {
+            border-color: #764ba2;
+            background: #e8ebff;
+        }
+        
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+            margin: 20px 0;
+        }
+        
+        input[type="file"] {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+        
+        .file-input-label {
+            display: inline-block;
+            padding: 15px 30px;
+            background: #667eea;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.1em;
+            transition: background 0.3s ease;
+        }
+        
+        .file-input-label:hover {
+            background: #764ba2;
+        }
+        
+        .selected-file {
+            margin-top: 15px;
+            color: #333;
+            font-weight: 500;
+        }
+        
+        .file-size {
+            margin-top: 5px;
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        .options {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        
+        .option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .option input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+        }
+        
+        .option label {
+            font-size: 1em;
+            color: #333;
+            cursor: pointer;
+        }
+        
+        .process-btn {
+            display: block;
+            width: 100%;
+            max-width: 300px;
+            margin: 30px auto;
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.2em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        
+        .process-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .process-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .loading.active {
+            display: block;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .results {
+            margin-top: 30px;
+            display: none;
+        }
+        
+        .results.active {
+            display: block;
+        }
+        
+        .result-section {
+            margin-bottom: 30px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            padding: 20px;
+            background: #f9f9f9;
+        }
+        
+        .result-section h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+        
+        .result-content {
+            background: white;
+            padding: 15px;
+            border-radius: 5px;
+            max-height: 500px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border-left: 4px solid #c33;
+        }
+        
+        .success {
+            background: #efe;
+            color: #3c3;
+            padding: 15px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border-left: 4px solid #3c3;
+        }
+        
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #ddd;
+        }
+        
+        .tab {
+            padding: 10px 20px;
+            cursor: pointer;
+            background: none;
+            border: none;
+            font-size: 1em;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+            font-weight: bold;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .warning {
+            background: #fff3cd;
+            color: #856404;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+            border-left: 4px solid #ffc107;
+            font-size: 0.9em;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📄 Document Intelligence</h1>
+        <p class="subtitle">Upload and process PDF documents using Azure Document Intelligence</p>
+        
+        <div class="upload-section" id="uploadSection">
+            <h3>Select or Drag & Drop PDF File</h3>
+            <div class="file-input-wrapper">
+                <input type="file" id="fileInput" accept=".pdf,.png,.jpg,.jpeg" />
+                <label for="fileInput" class="file-input-label">Choose File</label>
+            </div>
+            <div class="selected-file" id="selectedFile"></div>
+            <div class="file-size" id="fileSize"></div>
+            
+            <div class="options">
+                <div class="option">
+                    <input type="checkbox" id="useIdDocument" checked />
+                    <label for="useIdDocument">Prebuilt ID Document</label>
+                </div>
+                <div class="option">
+                    <input type="checkbox" id="useOcr" checked />
+                    <label for="useOcr">Prebuilt OCR</label>
+                </div>
+            </div>
+            
+            <div class="warning" id="sizeWarning" style="display: none;">
+                <strong>⚠️ File Size Warning:</strong> Large files may exceed Azure Document Intelligence limits. 
+                Free tier (F0): 4 MB max | Standard tier (S0): 500 MB max
+            </div>
+            
+            <button class="process-btn" id="processBtn" disabled>Process Document</button>
+            
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Processing document... Please wait.</p>
+            </div>
+        </div>
+        
+        <div class="results" id="results">
+            <div class="tabs">
+                <button class="tab active" data-tab="id-document">ID Document Results</button>
+                <button class="tab" data-tab="ocr">OCR Results</button>
+                <button class="tab" data-tab="raw">Raw JSON</button>
+            </div>
+            
+            <div class="tab-content active" id="id-document-tab">
+                <div class="result-section">
+                    <h2>ID Document Extraction</h2>
+                    <div class="result-content" id="idDocumentResult"></div>
+                </div>
+            </div>
+            
+            <div class="tab-content" id="ocr-tab">
+                <div class="result-section">
+                    <h2>OCR Extraction</h2>
+                    <div class="result-content" id="ocrResult"></div>
+                </div>
+            </div>
+            
+            <div class="tab-content" id="raw-tab">
+                <div class="result-section">
+                    <h2>Raw JSON Response</h2>
+                    <div class="result-content" id="rawResult"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const selectedFile = document.getElementById('selectedFile');
+        const fileSize = document.getElementById('fileSize');
+        const sizeWarning = document.getElementById('sizeWarning');
+        const processBtn = document.getElementById('processBtn');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const uploadSection = document.getElementById('uploadSection');
+        
+        // File selection handler
+        fileInput.addEventListener('change', function(e) {
+            if (e.target.files.length > 0) {
+                const file = e.target.files[0];
+                selectedFile.textContent = `Selected: ${file.name}`;
+                
+                // Display file size
+                const fileSizeMB = (file.size / (1024 * 1024)).toFixed(2);
+                fileSize.textContent = `File size: ${fileSizeMB} MB`;
+                
+                // Show warning for large files
+                if (file.size > 4 * 1024 * 1024) { // 4 MB
+                    sizeWarning.style.display = 'block';
+                } else {
+                    sizeWarning.style.display = 'none';
+                }
+                
+                processBtn.disabled = false;
+            } else {
+                selectedFile.textContent = '';
+                fileSize.textContent = '';
+                sizeWarning.style.display = 'none';
+                processBtn.disabled = true;
+            }
+        });
+        
+        // Drag and drop handlers
+        uploadSection.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            uploadSection.classList.add('dragover');
+        });
+        
+        uploadSection.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+        });
+        
+        uploadSection.addEventListener('drop', function(e) {
+            e.preventDefault();
+            uploadSection.classList.remove('dragover');
+            
+            if (e.dataTransfer.files.length > 0) {
+                fileInput.files = e.dataTransfer.files;
+                const file = e.dataTransfer.files[0];
+                selectedFile.textContent = `Selected: ${file.name}`;
+                
+                // Display file size
+                const fileSizeMB = (file.size / (1024 * 1024)).toFixed(2);
+                fileSize.textContent = `File size: ${fileSizeMB} MB`;
+                
+                // Show warning for large files
+                if (file.size > 4 * 1024 * 1024) { // 4 MB
+                    sizeWarning.style.display = 'block';
+                } else {
+                    sizeWarning.style.display = 'none';
+                }
+                
+                processBtn.disabled = false;
+            }
+        });
+        
+        // Process button handler
+        processBtn.addEventListener('click', async function() {
+            if (!fileInput.files.length) return;
+            
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            formData.append('use_id_document', document.getElementById('useIdDocument').checked);
+            formData.append('use_ocr', document.getElementById('useOcr').checked);
+            
+            loading.classList.add('active');
+            processBtn.disabled = true;
+            results.classList.remove('active');
+            
+            // Clear previous errors
+            const existingErrors = results.querySelectorAll('.error');
+            existingErrors.forEach(err => err.remove());
+            
+            try {
+                const response = await fetch('/upload', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    displayResults(data);
+                } else {
+                    showError(data.error || 'An error occurred while processing the document');
+                }
+            } catch (error) {
+                showError('Network error: ' + error.message);
+            } finally {
+                loading.classList.remove('active');
+                processBtn.disabled = false;
+            }
+        });
+        
+        // Display results
+        function displayResults(data) {
+            results.classList.add('active');
+            
+            // Display ID Document results
+            if (data.id_document) {
+                const idDocContent = formatIdDocument(data.id_document);
+                document.getElementById('idDocumentResult').textContent = idDocContent;
+            } else {
+                document.getElementById('idDocumentResult').textContent = 'No ID Document data available.';
+            }
+            
+            // Display OCR results
+            if (data.ocr) {
+                const ocrContent = formatOcr(data.ocr);
+                document.getElementById('ocrResult').textContent = ocrContent;
+            } else {
+                document.getElementById('ocrResult').textContent = 'No OCR data available.';
+            }
+            
+            // Display raw JSON
+            document.getElementById('rawResult').textContent = JSON.stringify(data, null, 2);
+            
+            // Show errors if any
+            if (data.errors && data.errors.length > 0) {
+                data.errors.forEach(errorMsg => {
+                    const errorDiv = document.createElement('div');
+                    errorDiv.className = 'error';
+                    errorDiv.textContent = errorMsg;
+                    results.insertBefore(errorDiv, results.firstChild);
+                });
+            }
+        }
+        
+        // Format ID Document results
+        function formatIdDocument(idDoc) {
+            let output = '';
+            if (idDoc.documents && idDoc.documents.length > 0) {
+                idDoc.documents.forEach((doc, idx) => {
+                    output += `\n=== Document ${doc.document_index} ===\n\n`;
+                    if (doc.fields) {
+                        for (const [key, value] of Object.entries(doc.fields)) {
+                            output += `${key}:\n`;
+                            output += `  Value: ${value.value || 'N/A'}\n`;
+                            output += `  Confidence: ${(value.confidence * 100).toFixed(2)}%\n\n`;
+                        }
+                    }
+                });
+            } else {
+                output = 'No documents found in the ID Document analysis.';
+            }
+            return output;
+        }
+        
+        // Format OCR results
+        function formatOcr(ocr) {
+            let output = '';
+            output += `Full Content:\n${ocr.content || 'N/A'}\n\n`;
+            output += `=== Pages (${ocr.pages ? ocr.pages.length : 0}) ===\n\n`;
+            
+            if (ocr.pages) {
+                ocr.pages.forEach((page, idx) => {
+                    output += `--- Page ${page.page_number} ---\n`;
+                    output += `Dimensions: ${page.width} x ${page.height} ${page.unit || ''}\n`;
+                    output += `Lines: ${page.lines ? page.lines.length : 0}\n`;
+                    output += `Words: ${page.words ? page.words.length : 0}\n\n`;
+                    
+                    if (page.lines && page.lines.length > 0) {
+                        output += `Lines:\n`;
+                        page.lines.forEach((line, lineIdx) => {
+                            output += `  ${lineIdx + 1}. "${line.content}" (Confidence: ${(line.confidence * 100).toFixed(2)}%)\n`;
+                        });
+                        output += '\n';
+                    }
+                });
+            }
+            
+            if (ocr.styles && ocr.styles.length > 0) {
+                output += `=== Styles ===\n`;
+                ocr.styles.forEach((style, idx) => {
+                    output += `Style ${idx + 1}: ${style.is_handwritten ? 'Handwritten' : 'Printed'}\n`;
+                });
+            }
+            
+            return output;
+        }
+        
+        // Show error message
+        function showError(message) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'error';
+            errorDiv.textContent = message;
+            results.classList.add('active');
+            results.insertBefore(errorDiv, results.firstChild);
+        }
+        
+        // Tab switching
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                const tabName = this.dataset.tab;
+                
+                // Remove active class from all tabs and contents
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                
+                // Add active class to clicked tab and corresponding content
+                this.classList.add('active');
+                document.getElementById(tabName + '-tab').classList.add('active');
+            });
+        });
+    </script>
+</body>
+</html>
+
